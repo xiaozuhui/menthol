@@ -1,0 +1,8 @@
+<ui version="1.0">
+    <menu label="Contacts" path="/contacts/partners" permission="contacts.partner.view" />
+    <form title="New Partner" action="contacts.partner.create" permission="contacts.partner.create">
+        <field name="name" type="text" section="Basic" />
+        <field name="email" type="email" section="Basic" />
+        <field name="phone" type="text" section="Contact" />
+    </form>
+</ui>

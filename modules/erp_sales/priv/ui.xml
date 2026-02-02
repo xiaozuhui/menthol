@@ -1,0 +1,10 @@
+<ui version="1.0">
+    <menu label="Sales Orders" path="/sales/orders" permission="sales.order.view" />
+    <card title="Monthly Orders" value="128" />
+    <table title="Recent Orders" data_source="erp_sales.recent_orders" page_size="10" sort_by="id"
+        sort_dir="desc">
+        <column name="id" label="Order ID" />
+        <column name="partner" label="Customer" />
+        <column name="total" label="Total" />
+    </table>
+</ui>

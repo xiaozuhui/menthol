@@ -1,0 +1,15 @@
+<ui version="1.0">
+    <menu label="Companies" path="/base/companies" permission="base.company.view" />
+    <menu label="Users" path="/base/users" permission="base.user.view" />
+    <card title="Active Companies" value="42" />
+    <tabs title="Company Profile" default="1">
+        <tab title="Basic">
+            <field name="name" type="text" />
+            <field name="email" type="email" />
+        </tab>
+        <tab title="Contact">
+            <field name="phone" type="text" />
+            <field name="website" type="text" />
+        </tab>
+    </tabs>
+</ui>

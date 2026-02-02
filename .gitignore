@@ -22,3 +22,6 @@ deps/
 doc/
 dialyzer_warnings
 .erlang.cookie
+cover/
+tmp/
+*.ez
