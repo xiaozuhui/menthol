@@ -11,6 +11,13 @@ defmodule Presentation.Endpoint do
 
   socket("/live", Phoenix.LiveView.Socket, websocket: [connect_info: [session: @session_options]])
 
+  plug(Plug.Static,
+    at: "/",
+    from: :presentation,
+    gzip: false,
+    only: ~w(css images favicon.ico)
+  )
+
   plug(Plug.RequestId)
   plug(Plug.Telemetry, event_prefix: [:phoenix, :endpoint])
 

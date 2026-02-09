@@ -8,7 +8,8 @@ defmodule Runtime.Application do
   @impl true
   def start(_type, _args) do
     children = [
-      {Runtime.ModuleLoader, []}
+      {Runtime.ModuleLoader, []},
+      {Runtime.ModuleAutoLoader, []}
     ]
 
     opts = [strategy: :one_for_one, name: Runtime.Supervisor]

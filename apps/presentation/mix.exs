@@ -32,7 +32,8 @@ defmodule Presentation.MixProject do
       {:phoenix_pubsub, "~> 2.1"},
       {:plug_cowboy, "~> 2.7"},
       {:jason, "~> 1.4"},
-      {:core, in_umbrella: true}
+      {:core, in_umbrella: true},
+      {:runtime, in_umbrella: true}
     ]
   end
 end

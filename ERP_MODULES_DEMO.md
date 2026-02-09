@@ -1,5 +1,7 @@
 # ERP 模块整体示例（Modules Demo）
 
+补充：模块标准见 [MODULE_STANDARD.md](MODULE_STANDARD.md)。
+
 本示例演示一组“从底层开始构建”的模块（统一存放在 modules/ 目录）：
 
 - **erp_base**：基础模块（公司、用户）
@@ -28,6 +30,7 @@ core/runtime/persistence
 > UI 版本：`ui_schema_version` 必须与 XML 根节点 `<ui version="...">` 一致，否则加载失败。
 > 权限说明：组件可设置 `permission`，会按请求上下文过滤。
 > 动作说明：form 的 `action` 会调用 `Core.ActionRegistry`。
+> 统一标准：模块开发推荐按 module.toml + priv/ui.xml 规范组织（见 MODULE_STANDARD）。
 
 ### erp_base
 

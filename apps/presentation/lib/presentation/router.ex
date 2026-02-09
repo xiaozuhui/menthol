@@ -25,6 +25,7 @@ defmodule Presentation.Router do
 
     live_session :default, on_mount: Presentation.LiveContext do
       live("/", DashboardLive, :index)
+      live("/modules", ModuleManagerLive, :index)
       live("/m/*path", DynamicModuleLive, :show)
     end
   end

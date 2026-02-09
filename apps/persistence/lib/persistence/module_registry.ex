@@ -1,0 +1,56 @@
+defmodule Persistence.ModuleRegistry do
+  @moduledoc """
+  模块安装登记表。
+  """
+
+  use Ecto.Schema
+  import Ecto.Changeset
+  import Ecto.Query
+
+  @type t :: %__MODULE__{
+          id: integer() | nil,
+          module_name: String.t(),
+          version: String.t(),
+          status: String.t(),
+          inserted_at: DateTime.t() | nil,
+          updated_at: DateTime.t() | nil
+        }
+
+  schema "module_registry" do
+    field(:module_name, :string)
+    field(:version, :string)
+    field(:status, :string, default: "installed")
+    timestamps()
+  end
+
+  @spec list_installed() :: [t()]
+  def list_installed do
+    Persistence.Repo.all(from(m in __MODULE__, where: m.status == "installed"))
+  end
+
+  @spec get_by_name(String.t()) :: t() | nil
+  def get_by_name(name) when is_binary(name) do
+    Persistence.Repo.one(from(m in __MODULE__, where: m.module_name == ^name))
+  end
+
+  @spec upsert(String.t(), String.t()) :: {:ok, t()} | {:error, term()}
+  def upsert(name, version) when is_binary(name) and is_binary(version) do
+    case get_by_name(name) do
+      nil ->
+        %__MODULE__{}
+        |> changeset(%{module_name: name, version: version, status: "installed"})
+        |> Persistence.Repo.insert()
+
+      record ->
+        record
+        |> changeset(%{version: version, status: "installed"})
+        |> Persistence.Repo.update()
+    end
+  end
+
+  defp changeset(struct, attrs) do
+    struct
+    |> cast(attrs, [:module_name, :version, :status])
+    |> validate_required([:module_name, :version, :status])
+  end
+end

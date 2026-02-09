@@ -1,0 +1,38 @@
+[persistence]
+# 业务库名（Ecto Repo 连接的数据库）。
+database = "erp_platform"
+# 数据库账号/密码与主机端口。
+username = "postgres"
+password = "postgres"
+hostname = "localhost"
+port = 5432
+# 连接池大小（并发数据库连接数）。
+pool_size = 10
+# 事件去重窗口（秒）：避免重复写入/消费同一事件。
+event_dedup_window_seconds = 300
+# Outbox 轮询间隔（毫秒）：事件分发调度频率。
+event_outbox_poll_interval_ms = 1000
+# 空队列轮询间隔（毫秒）：无待处理事件时降低压力。
+event_outbox_idle_interval_ms = 5000
+# 每批次拉取数量。
+event_outbox_batch_size = 200
+# Outbox 失败退避（秒）：重试等待时长。
+event_outbox_backoff_seconds = 10
+
+[core]
+# 是否记录动作执行日志（写入 action_logs）。
+action_log_enabled = true
+
+[presentation]
+# Web 入口域名（生成链接与 LiveView URL）。
+host = "localhost"
+# 服务端口（Phoenix HTTP）。
+port = 4000
+# 用于签名与加密（Phoenix Endpoint）。
+secret_key_base = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+# LiveView 签名盐值（用于会话安全）。
+signing_salt = "change_me"
+
+[runtime]
+# 模块目录（相对项目根目录）。
+modules_path = "modules"

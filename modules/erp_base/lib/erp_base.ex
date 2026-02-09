@@ -18,6 +18,9 @@ defmodule ErpBase do
   @spec stop() :: :ok
   def stop, do: :ok
 
+  @spec on_install(map()) :: :ok
+  def on_install(_meta), do: :ok
+
   @spec module_spec() :: Runtime.ModuleSpec.t()
   def module_spec do
     %Runtime.ModuleSpec{

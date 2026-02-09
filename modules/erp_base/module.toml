@@ -1,0 +1,14 @@
+[module]
+name = "erp_base"
+version = "0.1.0"
+summary = "Base data (company/user)"
+web_prefix = "/base"
+ui_schema_path = "priv/ui.xml"
+ui_schema_version = "1.0"
+bootstrap_module = "ErpBase"
+
+[dependencies]
+modules = []
+
+[permissions]
+list = ["base.company.view", "base.user.view"]

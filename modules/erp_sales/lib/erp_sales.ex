@@ -14,6 +14,9 @@ defmodule ErpSales do
   @spec stop() :: :ok
   def stop, do: :ok
 
+  @spec on_install(map()) :: :ok
+  def on_install(_meta), do: register_hooks()
+
   @spec module_spec() :: Runtime.ModuleSpec.t()
   def module_spec do
     %Runtime.ModuleSpec{
@@ -37,15 +40,20 @@ defmodule ErpSales do
   def register_module_spec do
     case Runtime.ModuleLoader.load_module("/modules/erp_sales", module_spec()) do
       :ok ->
-        Presentation.TableDataSource.register("erp_sales.recent_orders", [
-          %{id: 1001, partner: "ACME", total: 1200},
-          %{id: 1002, partner: "Globex", total: 860}
-        ])
-        :ok
+        register_hooks()
 
       {:error, reason} ->
         {:error, reason}
     end
+  end
+
+  defp register_hooks do
+    Presentation.TableDataSource.register("erp_sales.recent_orders", [
+      %{id: 1001, partner: "ACME", total: 1200},
+      %{id: 1002, partner: "Globex", total: 860}
+    ])
+
+    :ok
   end
 
   # --- 模型定义（元数据层）---

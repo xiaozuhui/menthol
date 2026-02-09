@@ -1,0 +1,17 @@
+[module]
+name = "erp_contacts"
+version = "0.1.0"
+summary = "Contacts/Partner"
+web_prefix = "/contacts"
+ui_schema_path = "priv/ui.xml"
+ui_schema_version = "1.0"
+bootstrap_module = "ErpContacts"
+
+[dependencies]
+modules = ["erp_base"]
+
+[permissions]
+list = ["contacts.partner.view", "contacts.partner.create"]
+
+[actions]
+list = ["contacts.partner.create"]

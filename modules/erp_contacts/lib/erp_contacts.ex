@@ -14,6 +14,9 @@ defmodule ErpContacts do
   @spec stop() :: :ok
   def stop, do: :ok
 
+  @spec on_install(map()) :: :ok
+  def on_install(_meta), do: register_hooks()
+
   @spec module_spec() :: Runtime.ModuleSpec.t()
   def module_spec do
     %Runtime.ModuleSpec{
@@ -36,14 +39,17 @@ defmodule ErpContacts do
   def register_module_spec do
     case Runtime.ModuleLoader.load_module("/modules/erp_contacts", module_spec()) do
       :ok ->
-        # 订阅订单创建事件（示例）
-        Core.EventBus.subscribe(:order_created, "erp_contacts")
-        Core.ActionRegistry.register("contacts.partner.create", &create_partner/2, "contacts.partner.create")
-        :ok
+        register_hooks()
 
       {:error, reason} ->
         {:error, reason}
     end
+  end
+
+  defp register_hooks do
+    Core.EventBus.subscribe(:order_created, "erp_contacts")
+    Core.ActionRegistry.register("contacts.partner.create", &create_partner/2, "contacts.partner.create")
+    :ok
   end
 
   # --- 模型定义（元数据层）---

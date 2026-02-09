@@ -10,8 +10,9 @@ defmodule Presentation.Layouts do
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>ERP Platform</title>
+        <link rel="stylesheet" href="/css/app.css" />
       </head>
-      <body>
+      <body class="app-body">
         <%= @inner_content %>
       </body>
     </html>

@@ -36,31 +36,79 @@ defmodule Presentation.DashboardLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <main style="font-family: system-ui; padding: 24px;">
-      <h1>ERP Platform</h1>
-      <p>已注册模块菜单：</p>
-      <ul>
+    <main class="app-shell">
+      <header class="dashboard-hero">
+        <div>
+          <p class="eyebrow">ERP 控制台</p>
+          <h1>ERP Platform</h1>
+          <p class="subtitle">统一管理模块、权限与业务数据的低代码平台。</p>
+        </div>
+        <div class="hero-actions">
+          <a class="btn primary" href="/modules">模块管理</a>
+          <a class="btn ghost" href="/m/sales">打开销售模块</a>
+        </div>
+      </header>
+
+      <section class="stat-grid">
+        <div class="stat-card">
+          <p class="stat-label">已注册菜单</p>
+          <p class="stat-value"><%= length(Map.get(@grouped, :menu_item, [])) %></p>
+          <p class="stat-meta">来自已安装模块</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">模块路由</p>
+          <p class="stat-value"><%= length(@routes || []) %></p>
+          <p class="stat-meta">动态挂载可扩展</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">仪表板组件</p>
+          <p class="stat-value"><%= length(@components || []) %></p>
+          <p class="stat-meta">可配置 UI XML</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>已注册模块菜单</h2>
+          <span class="badge">Menu</span>
+        </div>
+        <ul class="menu-list">
         <%= for component <- Map.get(@grouped, :menu_item, []) do %>
           <%= Presentation.UIComponentRenderer.render_component(component) %>
         <% end %>
-      </ul>
+        </ul>
+      </section>
 
-      <p style="margin-top:16px;">仪表板卡片：</p>
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px;">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>仪表板卡片</h2>
+          <span class="badge">Cards</span>
+        </div>
+        <div class="card-grid">
         <%= for component <- Map.get(@grouped, :card, []) do %>
           <%= Presentation.UIComponentRenderer.render_component(component) %>
         <% end %>
-      </div>
+        </div>
+      </section>
 
-      <p style="margin-top:16px;">表单：</p>
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:12px;">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>表单</h2>
+          <span class="badge">Forms</span>
+        </div>
+        <div class="card-grid">
         <%= for component <- Map.get(@grouped, :form, []) do %>
           <%= Presentation.UIComponentRenderer.render_component(component) %>
         <% end %>
-      </div>
+        </div>
+      </section>
 
-      <p style="margin-top:16px;">表格：</p>
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:12px;">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>表格</h2>
+          <span class="badge">Tables</span>
+        </div>
+        <div class="table-grid">
         <%= for component <- Map.get(@grouped, :table, []) do %>
           <% table_id = to_string(:erlang.phash2(component.title || "table")) %>
           <.live_component
@@ -73,10 +121,15 @@ defmodule Presentation.DashboardLive do
             url_page={if @table_id == table_id, do: @page, else: nil}
           />
         <% end %>
-      </div>
+        </div>
+      </section>
 
-      <p style="margin-top:16px;">Tabs：</p>
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:12px;">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Tabs</h2>
+          <span class="badge">Tabs</span>
+        </div>
+        <div class="table-grid">
         <%= for component <- Map.get(@grouped, :tabs, []) do %>
           <.live_component
             module={Presentation.TabsComponent}
@@ -85,17 +138,23 @@ defmodule Presentation.DashboardLive do
             url_index={@url_tab}
           />
         <% end %>
-      </div>
+        </div>
+      </section>
 
-      <p style="margin-top:16px;">已注册模块路由：</p>
-      <ul>
+      <section class="panel">
+        <div class="panel-header">
+          <h2>已注册模块路由</h2>
+          <span class="badge">Routes</span>
+        </div>
+        <ul class="route-list">
         <%= for route <- @routes do %>
           <li>
             <strong><%= route.module %></strong>
-            <span style="color:#666">(<%= route.prefix %>)</span>
+            <span class="muted">(<%= route.prefix %>)</span>
           </li>
         <% end %>
-      </ul>
+        </ul>
+      </section>
     </main>
     """
   end

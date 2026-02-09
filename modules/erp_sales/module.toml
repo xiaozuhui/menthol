@@ -1,0 +1,18 @@
+[module]
+name = "erp_sales"
+version = "0.1.0"
+summary = "Sales orders"
+web_prefix = "/sales"
+ui_schema_path = "priv/ui.xml"
+ui_schema_version = "1.0"
+live_view_module = "ErpSales.OrdersLive"
+bootstrap_module = "ErpSales"
+
+[dependencies]
+modules = ["erp_base", "erp_contacts"]
+
+[permissions]
+list = ["sales.order.view", "sales.order.create"]
+
+[data_sources]
+list = ["erp_sales.recent_orders"]
