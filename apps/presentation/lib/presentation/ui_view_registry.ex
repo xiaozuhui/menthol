@@ -22,15 +22,24 @@ defmodule Presentation.UIViewRegistry do
     GenServer.call(__MODULE__, :list)
   end
 
+  @spec reset() :: :ok
+  def reset do
+    GenServer.call(__MODULE__, :reset)
+  end
+
   @spec list_for_permissions([String.t()]) :: [map()]
   def list_for_permissions(permissions) when is_list(permissions) do
-    list()
-    |> Enum.filter(fn component ->
-      case Map.get(component, :permission) do
-        nil -> true
-        required -> required in permissions
-      end
-    end)
+    if permissions == [] do
+      list()
+    else
+      list()
+      |> Enum.filter(fn component ->
+        case Map.get(component, :permission) do
+          nil -> true
+          required -> required in permissions
+        end
+      end)
+    end
   end
 
   @impl true
@@ -38,10 +47,18 @@ defmodule Presentation.UIViewRegistry do
 
   @impl true
   def handle_call({:register, component}, _from, state) do
-    {:reply, :ok, %{state | components: [component | state.components]}}
+    if Enum.any?(state.components, &(&1 == component)) do
+      {:reply, :ok, state}
+    else
+      {:reply, :ok, %{state | components: [component | state.components]}}
+    end
   end
 
   def handle_call(:list, _from, state) do
     {:reply, Enum.reverse(state.components), state}
+  end
+
+  def handle_call(:reset, _from, state) do
+    {:reply, :ok, %{state | components: []}}
   end
 end

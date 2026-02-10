@@ -28,11 +28,19 @@ defmodule Presentation.Router do
       live("/modules", ModuleManagerLive, :index)
       live("/m/*path", DynamicModuleLive, :show)
     end
+
+    get("/sale", RedirectController, :sale)
   end
 
   scope "/api", Presentation do
     pipe_through(:api)
 
     get("/module/*path", ModuleController, :show)
+  end
+
+  scope "/.well-known", Presentation do
+    pipe_through(:api)
+
+    get("/appspecific/com.chrome.devtools.json", WellKnownController, :chrome_devtools)
   end
 end

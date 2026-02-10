@@ -18,6 +18,20 @@ defmodule Presentation.Endpoint do
     only: ~w(css images favicon.ico)
   )
 
+  plug(Plug.Static,
+    at: "/phoenix",
+    from: :phoenix,
+    gzip: false,
+    only: ~w(phoenix.js phoenix.min.js)
+  )
+
+  plug(Plug.Static,
+    at: "/phoenix_live_view",
+    from: :phoenix_live_view,
+    gzip: false,
+    only: ~w(phoenix_live_view.js phoenix_live_view.min.js)
+  )
+
   plug(Plug.RequestId)
   plug(Plug.Telemetry, event_prefix: [:phoenix, :endpoint])
 

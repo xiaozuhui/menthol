@@ -1,10 +1,15 @@
 [module]
 name = "erp_base"
+app_name = "base"
+app_label = "Base"
+app_order = 10
+app_visible = false
 version = "0.1.0"
 summary = "Base data (company/user)"
 web_prefix = "/base"
 ui_schema_path = "priv/ui.xml"
 ui_schema_version = "1.0"
+live_view_module = "ErpBase.BaseLive"
 bootstrap_module = "ErpBase"
 
 [dependencies]

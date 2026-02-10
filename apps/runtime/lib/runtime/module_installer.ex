@@ -39,6 +39,41 @@ defmodule Runtime.ModuleInstaller do
     Persistence.ModuleRegistry.list_installed()
   end
 
+  @spec list_enabled() :: [Persistence.ModuleRegistry.t()]
+  def list_enabled do
+    Persistence.ModuleRegistry.list_enabled()
+  end
+
+  @spec enable(String.t()) :: :ok | {:error, term()}
+  def enable(name) when is_binary(name) do
+    case Persistence.ModuleRegistry.enable(name) do
+      {:ok, _record} -> :ok
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  @spec disable(String.t()) :: :ok | {:error, term()}
+  def disable(name) when is_binary(name) do
+    enabled_names = list_enabled() |> Enum.map(& &1.module_name)
+
+    dependents =
+      Runtime.ModuleCatalog.list_modules()
+      |> Enum.filter(fn module ->
+        module.name != name and module.dependencies != [] and name in module.dependencies
+      end)
+      |> Enum.map(& &1.name)
+      |> Enum.filter(&(&1 in enabled_names))
+
+    if dependents == [] do
+      case Persistence.ModuleRegistry.disable(name) do
+        {:ok, _record} -> :ok
+        {:error, reason} -> {:error, reason}
+      end
+    else
+      {:error, {:dependent_modules, dependents}}
+    end
+  end
+
   defp install_dependencies_in_order(load_order) when is_list(load_order) do
     load_order_index = Map.new(Enum.with_index(load_order, 1))
 
@@ -112,6 +147,10 @@ defmodule Runtime.ModuleInstaller do
   defp to_spec(module_info) do
     %Runtime.ModuleSpec{
       app_name: String.to_atom(module_info.name),
+      app_id: module_info.app_id,
+      app_label: module_info.app_label,
+      app_order: module_info.app_order,
+      app_visible: module_info.app_visible,
       version: module_info.version,
       dependencies: module_info.dependencies,
       version_constraints: module_info.version_constraints,

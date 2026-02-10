@@ -11,6 +11,7 @@ defmodule Presentation.ModuleManagerLive do
       socket
       |> assign_modal_defaults()
       |> assign_modules()
+      |> assign_sidebar()
 
     {:ok, socket}
   end
@@ -18,7 +19,10 @@ defmodule Presentation.ModuleManagerLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <main class="app-shell">
+    <div class="app-layout">
+      <Presentation.Sidebar.nav routes={@sidebar_routes} current_path="/modules" />
+
+      <main class="app-shell">
       <header class="dashboard-hero compact">
         <div>
           <p class="eyebrow">模块中心</p>
@@ -40,6 +44,7 @@ defmodule Presentation.ModuleManagerLive do
           <tr>
             <th>模块</th>
             <th>版本</th>
+            <th>来源</th>
             <th>简介</th>
             <th>状态</th>
             <th>操作</th>
@@ -50,14 +55,25 @@ defmodule Presentation.ModuleManagerLive do
             <tr>
               <td><strong><%= module.name %></strong></td>
               <td><%= module.version %></td>
+              <td>
+                <span class="badge"><%= source_label(module.source) %></span>
+              </td>
               <td class="muted"><%= module.summary %></td>
               <td>
-                <span class={if module.installed, do: "badge success", else: "badge"}>
-                  <%= if module.installed, do: "已安装", else: "未安装" %>
+                <span class={status_badge_class(module)}>
+                  <%= status_label_text(module) %>
                 </span>
               </td>
               <td>
                 <%= if module.installed do %>
+                  <button
+                    phx-click="toggle_enabled"
+                    phx-value-name={module.name}
+                    phx-value-action={if module.enabled, do: "disable", else: "enable"}
+                    class="btn ghost"
+                  >
+                    <%= if module.enabled, do: "停用", else: "启用" %>
+                  </button>
                   <button
                     phx-click="prepare_uninstall"
                     phx-value-name={module.name}
@@ -137,6 +153,17 @@ defmodule Presentation.ModuleManagerLive do
               <% else %>
                 <p class="muted">暂无卸载顺序可用。</p>
               <% end %>
+
+              <%= if @requires_uninstall_confirm do %>
+                <label class="confirm-row">
+                  <input
+                    type="checkbox"
+                    phx-click="toggle_uninstall_confirm"
+                    checked={@uninstall_confirmed}
+                  />
+                  <span>我已知晓依赖方将被先卸载</span>
+                </label>
+              <% end %>
             <% end %>
 
             <div class="modal-actions">
@@ -153,7 +180,7 @@ defmodule Presentation.ModuleManagerLive do
                 <button
                   class="btn danger"
                   phx-click="confirm_uninstall"
-                  disabled={!@can_uninstall}
+                  disabled={!@can_uninstall or not allow_uninstall?(assigns)}
                 >
                   确认卸载
                 </button>
@@ -162,7 +189,37 @@ defmodule Presentation.ModuleManagerLive do
           </div>
         </div>
       <% end %>
-    </main>
+
+      <%= if @disable_modal_open? do %>
+        <div class="modal-backdrop" phx-click="close_disable_modal">
+          <div class="modal-card" phx-click-stop>
+            <header class="modal-header">
+              <div>
+                <p class="eyebrow">无法停用</p>
+                <h2><%= @disable_target %></h2>
+              </div>
+              <button class="btn ghost" phx-click="close_disable_modal">关闭</button>
+            </header>
+
+            <p class="muted">以下模块仍依赖该模块，请先停用或卸载它们：</p>
+
+            <ol class="dep-list">
+              <%= for item <- @disable_dependents do %>
+                <li class="dep-item">
+                  <span><%= item %></span>
+                  <span class="badge warning">已启用</span>
+                </li>
+              <% end %>
+            </ol>
+
+            <div class="modal-actions">
+              <button class="btn ghost" phx-click="close_disable_modal">知道了</button>
+            </div>
+          </div>
+        </div>
+      <% end %>
+      </main>
+    </div>
     """
   end
 
@@ -186,7 +243,7 @@ defmodule Presentation.ModuleManagerLive do
   end
 
   def handle_event("prepare_uninstall", %{"name" => name}, socket) do
-    {order, counts, can_uninstall, error} = build_uninstall_preview(name)
+    {order, counts, can_uninstall, error, requires_confirm} = build_uninstall_preview(name)
 
     socket =
       socket
@@ -197,6 +254,8 @@ defmodule Presentation.ModuleManagerLive do
         uninstall_order: order,
         uninstall_counts: counts,
         can_uninstall: can_uninstall,
+        uninstall_confirmed: false,
+        requires_uninstall_confirm: requires_confirm,
         modal_error: nil
       )
 
@@ -220,6 +279,7 @@ defmodule Presentation.ModuleManagerLive do
             socket
             |> assign_modal_defaults()
             |> assign_modules()
+            |> assign_sidebar()
 
           {:noreply, socket}
 
@@ -232,38 +292,124 @@ defmodule Presentation.ModuleManagerLive do
   end
 
   def handle_event("confirm_uninstall", _params, socket) do
-    module_name = socket.assigns.modal_module
+    if socket.assigns.can_uninstall and allow_uninstall?(socket.assigns) do
+      module_name = socket.assigns.modal_module
 
-    case Runtime.ModuleInstaller.uninstall(module_name) do
-      :ok ->
-        socket =
-          socket
-          |> assign_modal_defaults()
-          |> assign_modules()
+      case Runtime.ModuleInstaller.uninstall(module_name) do
+        :ok ->
+          socket =
+            socket
+            |> assign_modal_defaults()
+            |> assign_modules()
+            |> assign_sidebar()
 
-        {:noreply, socket}
+          {:noreply, socket}
 
-      {:error, reason} ->
-        {:noreply, assign(socket, modal_error: format_uninstall_error(reason))}
+        {:error, reason} ->
+          {:noreply, assign(socket, modal_error: format_uninstall_error(reason))}
+      end
+    else
+      {:noreply, socket}
     end
+  end
+
+  def handle_event("toggle_enabled", %{"name" => name, "action" => "enable"}, socket) do
+    socket =
+      case Runtime.ModuleInstaller.enable(name) do
+        :ok ->
+          socket
+          |> assign_modules()
+          |> assign_sidebar()
+
+        {:error, reason} ->
+          put_flash(socket, :error, "模块启用失败：#{inspect(reason)}")
+      end
+
+    {:noreply, socket}
+  end
+
+  def handle_event("toggle_enabled", %{"name" => name, "action" => "disable"}, socket) do
+    dependents = disable_dependents(name)
+
+    socket =
+      if dependents == [] do
+        case Runtime.ModuleInstaller.disable(name) do
+          :ok ->
+            socket
+            |> assign_modules()
+            |> assign_sidebar()
+
+          {:error, reason} ->
+            put_flash(socket, :error, "模块停用失败：#{inspect(reason)}")
+        end
+      else
+        assign(socket,
+          disable_modal_open?: true,
+          disable_target: name,
+          disable_dependents: dependents
+        )
+      end
+
+    {:noreply, socket}
+  end
+
+  def handle_event("toggle_enabled", _params, socket), do: {:noreply, socket}
+
+  def handle_event("close_disable_modal", _params, socket) do
+    {:noreply,
+     assign(socket, disable_modal_open?: false, disable_target: nil, disable_dependents: [])}
+  end
+
+  def handle_event("toggle_uninstall_confirm", _params, socket) do
+    {:noreply, assign(socket, uninstall_confirmed: !socket.assigns.uninstall_confirmed)}
   end
 
   def handle_event("close_modal", _params, socket) do
     {:noreply, assign_modal_defaults(socket)}
   end
 
+  @impl true
+  def handle_info({:event, :module_loaded, _payload, _metadata}, socket) do
+    {:noreply, socket |> assign_modules() |> assign_sidebar()}
+  end
+
   defp assign_modules(socket) do
     modules = Runtime.ModuleCatalog.list_modules()
     installed = Runtime.ModuleInstaller.list_installed()
 
-    installed_names = MapSet.new(Enum.map(installed, & &1.module_name))
+    installed_map =
+      Enum.reduce(installed, %{}, fn record, acc ->
+        Map.put(acc, record.module_name, record)
+      end)
 
     modules =
       Enum.map(modules, fn module ->
-        Map.put(module, :installed, MapSet.member?(installed_names, module.name))
+        case Map.get(installed_map, module.name) do
+          nil ->
+            Map.merge(module, %{installed: false, enabled: false})
+
+          record ->
+            Map.merge(module, %{installed: true, enabled: record.enabled})
+        end
       end)
 
     assign(socket, modules: modules)
+  end
+
+  defp disable_dependents(name) do
+    enabled_names = Runtime.ModuleInstaller.list_enabled() |> Enum.map(& &1.module_name)
+
+    Runtime.ModuleCatalog.list_modules()
+    |> Enum.filter(fn module ->
+      module.name != name and module.dependencies != [] and name in module.dependencies
+    end)
+    |> Enum.map(& &1.name)
+    |> Enum.filter(&(&1 in enabled_names))
+  end
+
+  defp assign_sidebar(socket) do
+    _ = Presentation.ModuleListener.refresh_routes()
+    assign(socket, sidebar_routes: Presentation.WebRouter.list_app_routes())
   end
 
   defp assign_modal_defaults(socket) do
@@ -275,6 +421,14 @@ defmodule Presentation.ModuleManagerLive do
       dependency_counts: %{total: 0, installed: 0, pending: 0},
       uninstall_order: [],
       uninstall_counts: %{total: 0, installed: 0},
+      uninstall_confirmed: false,
+      requires_uninstall_confirm: false,
+      disable_modal_open?: false,
+      disable_target: nil,
+      disable_dependents: [],
+      disable_modal_open?: false,
+      disable_target: nil,
+      disable_dependents: [],
       can_install: false,
       can_uninstall: false,
       modal_error: nil
@@ -347,13 +501,24 @@ defmodule Presentation.ModuleManagerLive do
         installed_count =
           Enum.count(dependents, fn module -> MapSet.member?(installed_set, module.name) end)
 
-        {items, %{total: length(dependents), installed: installed_count}, true, nil}
+        requires_confirm = installed_count > 0
+
+        {items, %{total: length(dependents), installed: installed_count}, true, nil,
+         requires_confirm}
 
       {:error, :module_not_installed} ->
-        {[], %{total: 0, installed: 0}, false, "模块未安装"}
+        {[], %{total: 0, installed: 0}, false, "模块未安装", false}
 
       {:error, reason} ->
-        {[], %{total: 0, installed: 0}, false, "卸载顺序计算失败：#{inspect(reason)}"}
+        {[], %{total: 0, installed: 0}, false, "卸载顺序计算失败：#{inspect(reason)}", false}
+    end
+  end
+
+  defp allow_uninstall?(assigns) do
+    if Map.get(assigns, :requires_uninstall_confirm, false) do
+      Map.get(assigns, :uninstall_confirmed, false)
+    else
+      true
     end
   end
 
@@ -362,10 +527,22 @@ defmodule Presentation.ModuleManagerLive do
   defp status_class(:missing), do: "badge danger"
   defp status_class(:target), do: "badge"
 
+  defp status_badge_class(%{installed: true, enabled: true}), do: "badge success"
+  defp status_badge_class(%{installed: true}), do: "badge warning"
+  defp status_badge_class(_), do: "badge"
+
   defp status_label(:installed), do: "已安装"
   defp status_label(:pending), do: "待安装"
   defp status_label(:missing), do: "缺失"
   defp status_label(:target), do: "目标模块"
+
+  defp status_label_text(%{installed: true, enabled: true}), do: "已启用"
+  defp status_label_text(%{installed: true}), do: "已停用"
+  defp status_label_text(_), do: "未安装"
+
+  defp source_label(:system), do: "system"
+  defp source_label(:custom), do: "custom"
+  defp source_label(_), do: "legacy"
 
   defp modal_title(:install), do: "依赖预览"
   defp modal_title(:uninstall), do: "确认卸载"

@@ -4,11 +4,15 @@ defmodule Presentation.DynamicModuleLive do
   """
 
   use Phoenix.LiveView
+  require Logger
 
   @impl true
   def mount(params, _session, socket) do
     path = "/" <> Enum.join(Map.get(params, "path", []), "/")
     route = Presentation.WebRouter.resolve_by_prefix(path)
+    route = ensure_live_view_loaded(route)
+    live_view_ready = live_view_ready(route)
+    sidebar_routes = Presentation.WebRouter.list_app_routes()
 
     components =
       Presentation.UIViewRegistry.list_for_permissions(socket.assigns.permissions || [])
@@ -41,6 +45,8 @@ defmodule Presentation.DynamicModuleLive do
        route: route,
        components: scoped_components,
        grouped: grouped,
+       sidebar_routes: sidebar_routes,
+       live_view_ready: live_view_ready,
        url_tab: url_tab,
        table_id: table_id,
        sort_by: sort_by,
@@ -53,21 +59,28 @@ defmodule Presentation.DynamicModuleLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <main style="font-family: system-ui; padding: 24px;">
-      <h1>模块占位页</h1>
-      <p>访问路径：<%= @path %></p>
+    <div class="app-layout">
+      <Presentation.Sidebar.nav routes={@sidebar_routes} current_path={"/m" <> @path} />
+
+      <main class="app-shell">
+        <h1>模块占位页</h1>
+        <p>访问路径：<%= @path %></p>
 
       <%= if @route do %>
         <p>命中模块：<strong><%= @route.module %></strong></p>
         <p>模块前缀：<strong><%= @route.prefix %></strong></p>
         <%= if @route.live_view_module do %>
-          <div style="margin-top:12px;">
-            <%= Phoenix.Component.live_render(
-              @lv_socket,
-              @route.live_view_module,
-              id: "mod-" <> @route.module
-            ) %>
-          </div>
+          <%= if @live_view_ready do %>
+            <div style="margin-top:12px;">
+              <%= Phoenix.Component.live_render(
+                @lv_socket,
+                @route.live_view_module,
+                id: "mod-" <> @route.module
+              ) %>
+            </div>
+          <% else %>
+            <p style="color:#666;">模块 LiveView 未加载或不可用。</p>
+          <% end %>
         <% else %>
           <p style="color:#666;">这里后续可渲染该模块的 LiveView/Controller。</p>
         <% end %>
@@ -125,7 +138,8 @@ defmodule Presentation.DynamicModuleLive do
       <% else %>
         <p style="color:#a00;">未找到匹配模块，请检查模块是否已加载。</p>
       <% end %>
-    </main>
+      </main>
+    </div>
     """
   end
 
@@ -152,6 +166,41 @@ defmodule Presentation.DynamicModuleLive do
   def handle_info({:table_page, table_id, page}, socket) do
     params = build_query(%{table: table_id, page: page}, socket.assigns)
     {:noreply, push_patch(socket, to: "/m" <> socket.assigns.path <> params)}
+  end
+
+  @impl true
+  def handle_info({:event, :module_loaded, _payload, _metadata}, socket) do
+    route = Presentation.WebRouter.resolve_by_prefix(socket.assigns.path)
+    route = ensure_live_view_loaded(route)
+    live_view_ready = live_view_ready(route)
+
+    components =
+      Presentation.UIViewRegistry.list_for_permissions(socket.assigns.permissions || [])
+
+    scoped_components =
+      case route do
+        %{prefix: prefix} when is_binary(prefix) ->
+          Enum.filter(components, fn component ->
+            path = Map.get(component, :path, "")
+            is_binary(path) and String.starts_with?(path, prefix)
+          end)
+
+        _ ->
+          []
+      end
+
+    context = %{tenant_id: socket.assigns.tenant_id, permissions: socket.assigns.permissions}
+    scoped_components = Enum.map(scoped_components, &Map.put(&1, :context, context))
+    grouped = Enum.group_by(scoped_components, &Map.get(&1, :type, :unknown))
+
+    {:noreply,
+     assign(socket,
+       route: route,
+       components: scoped_components,
+       grouped: grouped,
+       sidebar_routes: Presentation.WebRouter.list_app_routes(),
+       live_view_ready: live_view_ready
+     )}
   end
 
   defp build_query(new, assigns) do
@@ -185,5 +234,60 @@ defmodule Presentation.DynamicModuleLive do
       {int, _} -> int
       :error -> nil
     end
+  end
+
+  defp live_view_available?(module) when is_atom(module) do
+    Code.ensure_loaded?(module) and function_exported?(module, :__live__, 0)
+  end
+
+  defp live_view_ready(nil), do: false
+
+  defp live_view_ready(route) do
+    case route.live_view_module do
+      module when is_atom(module) -> live_view_available?(module)
+      _ -> false
+    end
+  end
+
+  defp ensure_live_view_loaded(nil), do: nil
+
+  defp ensure_live_view_loaded(route) do
+    case route.live_view_module do
+      module when is_atom(module) ->
+        if live_view_available?(module) do
+          route
+        else
+          case Runtime.ModuleCatalog.get_module(route.module) do
+            nil ->
+              route
+
+            module_info ->
+              _ = compile_module_code(module_info)
+              route
+          end
+        end
+
+      _ ->
+        route
+    end
+  end
+
+  defp compile_module_code(module_info) do
+    lib_path = Path.join(module_info.root_path, "lib")
+
+    if File.dir?(lib_path) do
+      lib_path
+      |> Path.join("**/*.ex")
+      |> Path.wildcard()
+      |> Enum.each(fn file ->
+        try do
+          Code.require_file(file)
+        rescue
+          error -> Logger.warning("Module compile failed: #{file}: #{inspect(error)}")
+        end
+      end)
+    end
+
+    :ok
   end
 end

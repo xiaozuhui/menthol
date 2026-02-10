@@ -11,6 +11,7 @@ defmodule Presentation.DashboardLive do
       Presentation.UIViewRegistry.list_for_permissions(socket.assigns.permissions || [])
 
     routes = Presentation.WebRouter.list_routes()
+    sidebar_routes = Presentation.WebRouter.list_app_routes()
     url_tab = parse_int(Map.get(params, "tab"))
     table_id = Map.get(params, "table")
     sort_by = Map.get(params, "sort_by")
@@ -25,6 +26,7 @@ defmodule Presentation.DashboardLive do
        components: components,
        grouped: grouped,
        routes: routes,
+       sidebar_routes: sidebar_routes,
        url_tab: url_tab,
        table_id: table_id,
        sort_by: sort_by,
@@ -36,18 +38,20 @@ defmodule Presentation.DashboardLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <main class="app-shell">
-      <header class="dashboard-hero">
-        <div>
-          <p class="eyebrow">ERP 控制台</p>
-          <h1>ERP Platform</h1>
-          <p class="subtitle">统一管理模块、权限与业务数据的低代码平台。</p>
-        </div>
-        <div class="hero-actions">
-          <a class="btn primary" href="/modules">模块管理</a>
-          <a class="btn ghost" href="/m/sales">打开销售模块</a>
-        </div>
-      </header>
+    <div class="app-layout">
+      <Presentation.Sidebar.nav routes={@sidebar_routes} current_path="/" />
+
+      <main class="app-shell">
+        <header class="dashboard-hero">
+          <div>
+            <p class="eyebrow">ERP 控制台</p>
+            <h1>ERP Platform</h1>
+            <p class="subtitle">统一管理模块、权限与业务数据的低代码平台。</p>
+          </div>
+          <div class="hero-actions">
+            <a class="btn primary" href="/modules">模块管理</a>
+          </div>
+        </header>
 
       <section class="stat-grid">
         <div class="stat-card">
@@ -57,7 +61,7 @@ defmodule Presentation.DashboardLive do
         </div>
         <div class="stat-card">
           <p class="stat-label">模块路由</p>
-          <p class="stat-value"><%= length(@routes || []) %></p>
+          <p class="stat-value"><%= length(@sidebar_routes || []) %></p>
           <p class="stat-meta">动态挂载可扩展</p>
         </div>
         <div class="stat-card">
@@ -155,7 +159,8 @@ defmodule Presentation.DashboardLive do
         <% end %>
         </ul>
       </section>
-    </main>
+      </main>
+    </div>
     """
   end
 
@@ -194,6 +199,26 @@ defmodule Presentation.DashboardLive do
   def handle_info({:table_page, table_id, page}, socket) do
     params = build_query(%{table: table_id, page: page}, socket.assigns)
     {:noreply, push_patch(socket, to: "/" <> params)}
+  end
+
+  @impl true
+  def handle_info({:event, :module_loaded, _payload, _metadata}, socket) do
+    components =
+      Presentation.UIViewRegistry.list_for_permissions(socket.assigns.permissions || [])
+
+    routes = Presentation.WebRouter.list_routes()
+    sidebar_routes = Presentation.WebRouter.list_app_routes()
+    context = %{tenant_id: socket.assigns.tenant_id, permissions: socket.assigns.permissions}
+    components = Enum.map(components, &Map.put(&1, :context, context))
+    grouped = group_by_type(components)
+
+    {:noreply,
+     assign(socket,
+       components: components,
+       grouped: grouped,
+       routes: routes,
+       sidebar_routes: sidebar_routes
+     )}
   end
 
   defp build_query(new, assigns) do

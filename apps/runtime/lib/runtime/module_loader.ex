@@ -44,6 +44,10 @@ defmodule Runtime.ModuleLoader do
   defp publish_module_loaded(%Runtime.ModuleSpec{} = spec) do
     payload = %{
       app_name: spec.app_name,
+      app_id: spec.app_id,
+      app_label: spec.app_label,
+      app_order: spec.app_order,
+      app_visible: spec.app_visible,
       web_prefix: spec.web_prefix,
       ui_components: spec.ui_components,
       live_view_module: spec.live_view_module

@@ -1,5 +1,8 @@
 [module]
 name = "erp_sales"
+app_name = "sales"
+app_label = "Sales"
+app_order = 30
 version = "0.1.0"
 summary = "Sales orders"
 web_prefix = "/sales"

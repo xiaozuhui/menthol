@@ -5,6 +5,10 @@ defmodule Runtime.ModuleSpec do
 
   @type t :: %__MODULE__{
           app_name: atom(),
+          app_id: String.t(),
+          app_label: String.t(),
+          app_order: integer(),
+          app_visible: boolean(),
           version: String.t(),
           dependencies: [String.t()],
           version_constraints: %{String.t() => String.t()},
@@ -20,6 +24,10 @@ defmodule Runtime.ModuleSpec do
 
   defstruct [
     :app_name,
+    :app_id,
+    :app_label,
+    :app_order,
+    :app_visible,
     :version,
     :web_prefix,
     dependencies: [],

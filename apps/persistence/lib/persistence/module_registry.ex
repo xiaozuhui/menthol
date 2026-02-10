@@ -12,6 +12,7 @@ defmodule Persistence.ModuleRegistry do
           module_name: String.t(),
           version: String.t(),
           status: String.t(),
+          enabled: boolean(),
           inserted_at: DateTime.t() | nil,
           updated_at: DateTime.t() | nil
         }
@@ -20,12 +21,20 @@ defmodule Persistence.ModuleRegistry do
     field(:module_name, :string)
     field(:version, :string)
     field(:status, :string, default: "installed")
+    field(:enabled, :boolean, default: true)
     timestamps()
   end
 
   @spec list_installed() :: [t()]
   def list_installed do
     Persistence.Repo.all(from(m in __MODULE__, where: m.status == "installed"))
+  end
+
+  @spec list_enabled() :: [t()]
+  def list_enabled do
+    Persistence.Repo.all(
+      from(m in __MODULE__, where: m.status == "installed" and m.enabled == true)
+    )
   end
 
   @spec get_by_name(String.t()) :: t() | nil
@@ -38,12 +47,12 @@ defmodule Persistence.ModuleRegistry do
     case get_by_name(name) do
       nil ->
         %__MODULE__{}
-        |> changeset(%{module_name: name, version: version, status: "installed"})
+        |> changeset(%{module_name: name, version: version, status: "installed", enabled: true})
         |> Persistence.Repo.insert()
 
       record ->
         record
-        |> changeset(%{version: version, status: "installed"})
+        |> changeset(%{version: version, status: "installed", enabled: true})
         |> Persistence.Repo.update()
     end
   end
@@ -56,7 +65,33 @@ defmodule Persistence.ModuleRegistry do
 
       record ->
         record
-        |> changeset(%{status: "uninstalled"})
+        |> changeset(%{status: "uninstalled", enabled: false})
+        |> Persistence.Repo.update()
+    end
+  end
+
+  @spec enable(String.t()) :: {:ok, t()} | {:error, term()}
+  def enable(name) when is_binary(name) do
+    case get_by_name(name) do
+      nil ->
+        {:error, :module_not_found}
+
+      record ->
+        record
+        |> changeset(%{enabled: true})
+        |> Persistence.Repo.update()
+    end
+  end
+
+  @spec disable(String.t()) :: {:ok, t()} | {:error, term()}
+  def disable(name) when is_binary(name) do
+    case get_by_name(name) do
+      nil ->
+        {:error, :module_not_found}
+
+      record ->
+        record
+        |> changeset(%{enabled: false})
         |> Persistence.Repo.update()
     end
   end
@@ -68,7 +103,7 @@ defmodule Persistence.ModuleRegistry do
 
   defp changeset(struct, attrs) do
     struct
-    |> cast(attrs, [:module_name, :version, :status])
+    |> cast(attrs, [:module_name, :version, :status, :enabled])
     |> validate_required([:module_name, :version, :status])
   end
 end

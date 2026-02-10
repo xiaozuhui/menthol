@@ -20,7 +20,7 @@ defmodule Runtime.ModuleAutoLoader do
   @impl true
   def handle_info(:load_installed, state) do
     module_names =
-      Persistence.ModuleRegistry.list_installed()
+      Persistence.ModuleRegistry.list_enabled()
       |> Enum.map(& &1.module_name)
 
     load_installed_in_order(module_names)

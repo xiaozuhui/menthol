@@ -1,10 +1,14 @@
 [module]
 name = "erp_contacts"
+app_name = "contacts"
+app_label = "Contacts"
+app_order = 20
 version = "0.1.0"
 summary = "Contacts/Partner"
 web_prefix = "/contacts"
 ui_schema_path = "priv/ui.xml"
 ui_schema_version = "1.0"
+live_view_module = "ErpContacts.ContactsLive"
 bootstrap_module = "ErpContacts"
 
 [dependencies]

@@ -23,9 +23,72 @@ body.app-body {
     background: var(--bg);
 }
 
-.app-shell {
-    max-width: 1200px;
+.app-layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 24px;
+    max-width: 1400px;
     margin: 32px auto 48px;
+    padding: 0 24px;
+}
+
+.sidebar {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    background: var(--panel);
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-soft);
+    padding: 20px 16px;
+    display: grid;
+    gap: 16px;
+    min-height: 300px;
+}
+
+.sidebar-brand {
+    font-weight: 700;
+    font-size: 18px;
+    padding: 6px 8px;
+}
+
+.sidebar-nav {
+    display: grid;
+    gap: 8px;
+}
+
+.sidebar-link {
+    padding: 8px 10px;
+    border-radius: 10px;
+    color: var(--text);
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+
+.sidebar-link:hover {
+    background: var(--panel-soft);
+    border-color: var(--border);
+    text-decoration: none;
+}
+
+.sidebar-link.active {
+    background: #e0e7ff;
+    border-color: #c7d2fe;
+    color: #1d4ed8;
+}
+
+.sidebar-section {
+    margin-top: 6px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 6px 8px 2px;
+}
+
+.app-shell {
+    max-width: 100%;
+    margin: 0;
     padding: 28px 32px 40px;
     background: var(--panel);
     border-radius: 20px;
@@ -202,6 +265,11 @@ button:disabled {
     color: #166534;
 }
 
+.badge.warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
 .badge.danger {
     background: #fee2e2;
     color: #991b1b;
@@ -313,4 +381,23 @@ textarea {
     border-radius: 10px;
     background: var(--panel-soft);
     border: 1px solid var(--border);
+}
+
+.confirm-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+@media (max-width: 960px) {
+    .app-layout {
+        grid-template-columns: 1fr;
+        padding: 0 16px;
+    }
+
+    .sidebar {
+        position: static;
+    }
 }

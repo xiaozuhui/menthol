@@ -10,6 +10,7 @@ defmodule Presentation.MixProject do
       deps_path: "../../deps",
       lockfile: "../../mix.lock",
       elixir: "~> 1.19",
+      elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       deps: deps()
     ]
@@ -21,6 +22,16 @@ defmodule Presentation.MixProject do
       extra_applications: [:logger, :runtime_tools],
       mod: {Presentation.Application, []}
     ]
+  end
+
+  defp elixirc_paths(_env) do
+    module_paths =
+      __DIR__
+      |> Path.expand("../../modules")
+      |> Path.join("*/lib")
+      |> Path.wildcard()
+
+    ["lib" | module_paths]
   end
 
   # Run "mix help deps" to learn about dependencies.
