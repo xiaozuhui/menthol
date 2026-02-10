@@ -18,7 +18,7 @@ defmodule Persistence.MixProject do
   # Run "mix help compile.app" to learn about applications.
   def application do
     [
-      extra_applications: [:logger],
+      extra_applications: [:logger, :lager],
       mod: {Persistence.Application, []}
     ]
   end
@@ -27,7 +27,8 @@ defmodule Persistence.MixProject do
   defp deps do
     [
       {:ecto_sql, "~> 3.11"},
-      {:postgrex, ">= 0.0.0"}
+      {:postgrex, ">= 0.0.0"},
+      {:lager, "~> 3.9"}
     ]
   end
 end

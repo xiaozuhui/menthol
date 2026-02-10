@@ -41,13 +41,6 @@ defmodule Presentation.UIComponentRenderer do
     """
   end
 
-  def input_type("number"), do: "number"
-  def input_type("integer"), do: "number"
-  def input_type("date"), do: "date"
-  def input_type("email"), do: "email"
-  def input_type("text"), do: "text"
-  def input_type(_), do: "text"
-
   def render_component(%{type: :table} = component) do
     assigns = %{component: component, id: table_id(component)}
 
@@ -63,6 +56,23 @@ defmodule Presentation.UIComponentRenderer do
     <.live_component module={Presentation.TabsComponent} id={@id} component={@component} />
     """
   end
+
+  def render_component(component) do
+    assigns = %{raw: inspect(component)}
+
+    ~H"""
+    <pre style="background:#f7f7f7; padding:8px; border-radius:6px;">
+    <%= @raw %>
+    </pre>
+    """
+  end
+
+  def input_type("number"), do: "number"
+  def input_type("integer"), do: "number"
+  def input_type("date"), do: "date"
+  def input_type("email"), do: "email"
+  def input_type("text"), do: "text"
+  def input_type(_), do: "text"
 
   defp tabs_id(component) do
     (component.title || "tabs")
@@ -80,15 +90,5 @@ defmodule Presentation.UIComponentRenderer do
     (component.title || "form")
     |> :erlang.phash2()
     |> Integer.to_string()
-  end
-
-  def render_component(component) do
-    assigns = %{raw: inspect(component)}
-
-    ~H"""
-    <pre style="background:#f7f7f7; padding:8px; border-radius:6px;">
-    <%= @raw %>
-    </pre>
-    """
   end
 end

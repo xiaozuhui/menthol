@@ -18,7 +18,7 @@ defmodule Runtime.MixProject do
   # Run "mix help compile.app" to learn about applications.
   def application do
     [
-      extra_applications: [:logger],
+      extra_applications: [:logger, :lager],
       mod: {Runtime.Application, []}
     ]
   end
@@ -30,7 +30,8 @@ defmodule Runtime.MixProject do
       # {:dep_from_git, git: "https://github.com/elixir-lang/my_dep.git", tag: "0.1.0"},
       {:core, in_umbrella: true},
       {:persistence, in_umbrella: true},
-      {:toml, "~> 0.7"}
+      {:toml, "~> 0.7"},
+      {:lager, "~> 3.9"}
     ]
   end
 end

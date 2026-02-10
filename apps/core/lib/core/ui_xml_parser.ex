@@ -19,11 +19,11 @@ defmodule Core.UIXmlParser do
   def parse_string(xml, expected_version \\ nil) when is_binary(xml) do
     try do
       {doc, _} = :xmerl_scan.string(String.to_charlist(xml))
-      root = List.first(:xmerl_xpath.string('/ui', doc))
+      root = List.first(:xmerl_xpath.string(~c"/ui", doc))
       :ok = ensure_version(root, expected_version)
 
       components =
-        :xmerl_xpath.string('/ui/*', doc)
+        :xmerl_xpath.string(~c"/ui/*", doc)
         |> Enum.flat_map(&parse_node/1)
 
       {:ok, components}

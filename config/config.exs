@@ -145,6 +145,17 @@ config :runtime,
       Path.expand("..", __DIR__)
     )
 
+config :lager,
+  handlers: [
+    {:lager_console_backend, :info},
+    {:lager_file_backend,
+     [file: ~c"log/erp_platform.log", level: :info, size: 10_485_760, count: 5]}
+  ],
+  crash_log: ~c"log/crash.log",
+  crash_log_msg_size: 65536,
+  crash_log_size: 10_485_760,
+  crash_log_count: 5
+
 # Sample configuration:
 #
 #     config :logger, :default_handler,

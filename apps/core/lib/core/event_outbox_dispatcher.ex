@@ -48,7 +48,7 @@ defmodule Core.EventOutboxDispatcher do
 
           {[event | sent_acc], failed_acc}
         rescue
-          error ->
+          _error ->
             Core.EventBus.dispatch_local(
               String.to_atom(event.event_name),
               event.payload,
@@ -57,8 +57,8 @@ defmodule Core.EventOutboxDispatcher do
 
             {[event | sent_acc], failed_acc}
         catch
-          error ->
-            {sent_acc, [{event, error} | failed_acc]}
+          _error ->
+            {sent_acc, [{event, :dispatch_failed} | failed_acc]}
         end
       end)
 

@@ -30,7 +30,7 @@ defmodule Presentation.TableDataSource do
   end
 
   @impl true
-  def init(state), do: {:ok, %{rows: %{}, providers: %{}}}
+  def init(_state), do: {:ok, %{rows: %{}, providers: %{}}}
 
   @impl true
   def handle_call({:register, source, rows}, _from, state) do

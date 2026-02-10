@@ -52,7 +52,11 @@ defmodule Runtime.ModuleCatalog do
     actions = Map.get(data, "actions", %{})
     data_sources = Map.get(data, "data_sources", %{})
 
+    {dependency_names, version_constraints, dependency_list} =
+      parse_dependencies(dependencies)
+
     %{
+      root_path: module_dir,
       name: name,
       version: Map.get(module, "version", "0.1.0"),
       summary: Map.get(module, "summary", ""),
@@ -61,11 +65,37 @@ defmodule Runtime.ModuleCatalog do
       ui_schema_version: Map.get(module, "ui_schema_version"),
       live_view_module: to_atom_or_nil(Map.get(module, "live_view_module")),
       bootstrap_module: to_atom_or_nil(Map.get(module, "bootstrap_module")),
-      dependencies: Enum.map(Map.get(dependencies, "modules", []), &String.to_atom/1),
+      dependencies: dependency_names,
+      version_constraints: version_constraints,
+      dependency_list: dependency_list,
       permissions: Map.get(permissions, "list", []),
       actions: Map.get(actions, "list", []),
       data_sources: Map.get(data_sources, "list", [])
     }
+  end
+
+  defp parse_dependencies(dependencies) when is_map(dependencies) do
+    modules =
+      dependencies
+      |> Map.get("modules", [])
+      |> Enum.filter(&is_binary/1)
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+
+    version_constraints =
+      Enum.reduce(modules, %{}, fn name, acc ->
+        case Map.get(dependencies, name) do
+          %{"version" => version} when is_binary(version) and version != "" ->
+            Map.put(acc, name, version)
+
+          _ ->
+            acc
+        end
+      end)
+
+    dependency_list = Enum.map(modules, fn name -> {name, Map.get(version_constraints, name)} end)
+
+    {modules, version_constraints, dependency_list}
   end
 
   defp abs_path(_module_dir, nil), do: nil

@@ -25,13 +25,18 @@ defmodule Presentation.FormComponent do
 
   @impl true
   def render(assigns) do
-    sections = Presentation.UILayoutParser.group_fields_by_section(assigns.component.fields || [])
+    assigns =
+      assign(
+        assigns,
+        :sections,
+        Presentation.UILayoutParser.group_fields_by_section(assigns.component.fields || [])
+      )
 
     ~H"""
     <div style="border:1px dashed #ccc; padding:12px; border-radius:8px;">
       <div style="font-weight:600"><%= @component.title %></div>
       <form phx-submit="form_submit" phx-target={@myself} style="margin-top:8px; display:grid; gap:12px;">
-        <%= for section <- sections do %>
+        <%= for section <- @sections do %>
           <div>
             <div style="font-size:12px; font-weight:600; color:#444;"><%= section.title %></div>
             <div style="margin-top:6px; display:grid; gap:8px;">

@@ -25,3 +25,4 @@ dialyzer_warnings
 cover/
 tmp/
 *.ez
+mix.lock

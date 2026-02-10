@@ -4,9 +4,21 @@ defmodule Runtime.Application do
   """
 
   use Application
+  require Logger
 
   @impl true
   def start(_type, _args) do
+    case Persistence.MigrationRunner.migrate_framework() do
+      :ok ->
+        start_children()
+
+      {:error, reason} ->
+        Logger.error("Framework migrations failed: #{inspect(reason)}")
+        {:error, reason}
+    end
+  end
+
+  defp start_children do
     children = [
       {Runtime.ModuleLoader, []},
       {Runtime.ModuleAutoLoader, []}

@@ -62,7 +62,11 @@ defmodule Presentation.DynamicModuleLive do
         <p>模块前缀：<strong><%= @route.prefix %></strong></p>
         <%= if @route.live_view_module do %>
           <div style="margin-top:12px;">
-            <%= Phoenix.LiveView.live_render(@lv_socket, @route.live_view_module, id: "mod-" <> @route.module) %>
+            <%= Phoenix.Component.live_render(
+              @lv_socket,
+              @route.live_view_module,
+              id: "mod-" <> @route.module
+            ) %>
           </div>
         <% else %>
           <p style="color:#666;">这里后续可渲染该模块的 LiveView/Controller。</p>

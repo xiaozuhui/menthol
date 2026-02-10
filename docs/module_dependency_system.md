@@ -3,6 +3,7 @@
 ## Context
 
 当前项目的模块管理系统存在以下问题：
+
 1. **双重依赖声明**：`mix.exs` 和 `module.toml` 都需要手动维护依赖关系
 2. **无依赖验证**：模块安装时不检查依赖是否满足
 3. **无加载顺序**：自动加载时没有拓扑排序
@@ -10,6 +11,7 @@
 5. **无版本管理**：缺少版本约束和回退支持
 
 本计划旨在构建一个完整的依赖管理系统，实现：
+
 - 从 `module.toml` 自动生成 `mix.exs` 依赖
 - 完整的 DAG 构建和验证（循环检测、拓扑排序）
 - 依赖关系持久化到数据库
@@ -32,11 +34,13 @@
 **文件**：`apps/runtime/lib/runtime/dependency_graph.ex`
 
 **功能**：
+
 - 有向图数据结构（节点 = 模块，边 = 依赖关系）
 - 添加节点/边操作
 - 图遍历和查询方法
 
 **关键代码结构**：
+
 ```elixir
 defstruct nodes: MapSet.new(), edges: %{}
 
@@ -52,10 +56,12 @@ def has_node?(graph, node)
 **文件**：`apps/runtime/lib/runtime/cycle_detector.ex`
 
 **算法**：DFS 三色标记法
+
 - WHITE（未访问）→ GRAY（访问中）→ BLACK（已完成）
 - 遇到 GRAY 节点表示发现循环
 
 **关键 API**：
+
 ```elixir
 @spec detect(DependencyGraph.t()) :: :ok | {:error, {:cycle, [atom()]}}
 ```
@@ -65,12 +71,14 @@ def has_node?(graph, node)
 **文件**：`apps/runtime/lib/runtime/topological_sort.ex`
 
 **算法**：Kahn's 算法
+
 1. 计算所有节点的入度
 2. 将入度为 0 的节点加入队列
 3. 逐个移除节点，更新邻居的入度
 4. 重复直到队列为空
 
 **关键 API**：
+
 ```elixir
 @spec sort(DependencyGraph.t()) :: {:ok, [atom()]} | {:error, :cycle_detected}
 ```
@@ -80,12 +88,14 @@ def has_node?(graph, node)
 **文件**：`apps/runtime/lib/runtime/dependency_resolver.ex`
 
 **功能**：
+
 - 集成图操作模块
 - 从 `module.toml` 解析依赖并构建 DAG
 - 验证依赖完整性（依赖是否存在、是否已安装）
 - 返回正确的加载顺序
 
 **关键 API**：
+
 ```elixir
 @spec resolve(String.t()) :: {:ok, [String.t()]} | {:error, term()}
 @spec resolve_all([String.t()]) :: {:ok, [String.t()]} | {:error, term()}
@@ -99,6 +109,7 @@ def has_node?(graph, node)
 **迁移文件**：`apps/persistence/priv/repo/migrations/20260209000300_create_module_dependencies.exs`
 
 **表结构**：
+
 ```sql
 CREATE TABLE module_dependencies (
   id BIGSERIAL PRIMARY KEY,
@@ -119,6 +130,7 @@ CREATE UNIQUE INDEX idx_module_dependencies_unique ON module_dependencies(module
 **迁移文件**：`apps/persistence/priv/repo/migrations/20260209000400_create_module_version_history.exs`
 
 **表结构**：
+
 ```sql
 CREATE TABLE module_version_history (
   id BIGSERIAL PRIMARY KEY,
@@ -137,12 +149,14 @@ CREATE TABLE module_version_history (
 #### 2.3 创建 Ecto Schemas
 
 **文件**：`apps/persistence/lib/persistence/module_dependency.ex`
+
 - `module_name`：模块名称
 - `dependency_name`：依赖的模块名称
 - `version_constraint`：版本约束（如 ">= 1.0.0"）
 - `load_order`：加载顺序
 
 **文件**：`apps/persistence/lib/persistence/module_version_history.ex`
+
 - `module_name`：模块名称
 - `version`：版本号
 - `previous_version`：前一个版本
@@ -158,6 +172,7 @@ CREATE TABLE module_version_history (
 **文件**：`apps/runtime/lib/runtime/module_installer.ex`（修改）
 
 **改动**：
+
 1. 安装前调用 `DependencyResolver.validate/1` 验证依赖
 2. 使用 `DependencyResolver.resolve/1` 获取加载顺序
 3. 按拓扑顺序递归安装依赖
@@ -165,6 +180,7 @@ CREATE TABLE module_version_history (
 5. 记录版本历史到 `ModuleVersionHistory`
 
 **新增辅助函数**：
+
 ```elixir
 defp install_dependencies_in_order(load_order)
 defp persist_dependencies(module_name, dependencies)
@@ -177,12 +193,14 @@ defp build_dependencies_snapshot(module_name)
 **文件**：`apps/runtime/lib/runtime/module_auto_loader.ex`（修改）
 
 **改动**：
+
 1. 启动时解析所有已安装模块的依赖关系
 2. 使用 `DependencyResolver.resolve_all/1` 计算拓扑排序
 3. 按顺序加载模块
 4. 依赖不满足时记录警告并跳过
 
 **修改位置**：
+
 - `handle_info(:load_installed, state)` 函数
 
 #### 3.3 扩展 ModuleSpec
@@ -190,6 +208,7 @@ defp build_dependencies_snapshot(module_name)
 **文件**：`apps/runtime/lib/runtime/module_spec.ex`（修改）
 
 **新增字段**：
+
 ```elixir
 defstruct [
   # ... 现有字段
@@ -203,6 +222,7 @@ defstruct [
 **文件**：`apps/runtime/lib/runtime/module_catalog.ex`（修改）
 
 **改动**：
+
 - 解析 `module.toml` 中的版本约束（如 `[dependencies.erp_base]`）
 - 返回完整的依赖信息（包含版本约束）
 
@@ -213,11 +233,13 @@ defstruct [
 **文件**：`apps/runtime/lib/mix/tasks/module.gen_deps.ex`
 
 **功能**：
+
 - 读取 `module.toml` 的 `dependencies.modules`
 - 生成 `deps()` 函数代码
 - **默认只显示代码，使用 `--update` 标志才更新文件**（更安全）
 
 **使用**：
+
 ```bash
 mix module.gen_deps                    # 显示代码（默认行为）
 mix module.gen_deps erp_sales          # 特定模块
@@ -225,6 +247,7 @@ mix module.gen_deps --update           # 自动更新 mix.exs 文件
 ```
 
 **输出示例**：
+
 ```elixir
 defp deps do
   [
@@ -242,17 +265,20 @@ end
 **文件**：`apps/runtime/lib/mix/tasks/module.deps.check.ex`
 
 **功能**：
+
 - 对比 `module.toml` 和 `mix.exs` 的依赖
 - 报告不一致的依赖
 - 显示缺失的依赖
 
 **使用**：
+
 ```bash
 mix module.deps.check                  # 检查所有模块
 mix module.deps.check erp_sales        # 检查特定模块
 ```
 
 **输出示例**：
+
 ```
 ✓ erp_base: dependencies consistent
 ✗ erp_contacts: mix.exs missing dependency: erp_base
@@ -264,17 +290,20 @@ mix module.deps.check erp_sales        # 检查特定模块
 **文件**：`apps/runtime/lib/mix/tasks/module.deps.tree.ex`
 
 **功能**：
+
 - 树形显示模块的依赖关系
 - 显示版本信息
 - 标记缺失的依赖
 
 **使用**：
+
 ```bash
 mix module.deps.tree                   # 所有模块
 mix module.deps.tree erp_sales         # 特定模块
 ```
 
 **输出示例**：
+
 ```
 erp_sales 0.1.0
 └── erp_contacts 0.1.0
@@ -290,11 +319,13 @@ erp_inventory 0.1.0
 **文件**：`apps/runtime/lib/mix/tasks/module.deps.graph.ex`
 
 **功能**：
+
 - 生成 Graphviz DOT 格式
 - 支持输出到文件
 - 颜色编码（按状态/版本）
 
 **使用**：
+
 ```bash
 mix module.deps.graph > deps.dot
 dot -Tpng deps.dot -o deps.png
@@ -303,6 +334,7 @@ dot -Tpng deps.dot -o deps.png
 **依赖模块**：创建 `apps/runtime/lib/runtime/graphviz_generator.ex` 生成 DOT 格式
 
 **DOT 输出示例**：
+
 ```dot
 digraph module_dependencies {
   rankdir=BT;
@@ -323,16 +355,19 @@ digraph module_dependencies {
 **文件**：`apps/runtime/lib/mix/tasks/module.upgradeable.ex`
 
 **功能**：
+
 - 扫描模块目录，对比已安装版本
 - 显示可升级的模块
 - 计算升级影响范围
 
 **使用**：
+
 ```bash
 mix module.upgradeable
 ```
 
 **输出示例**：
+
 ```
 Upgradeable modules:
   erp_contacts: 0.1.0 → 0.2.0
@@ -349,17 +384,20 @@ Upgradeable modules:
 **文件**：`apps/runtime/lib/mix/tasks/module.rollback.ex`
 
 **功能**：
+
 - 显示模块版本历史
 - 回退到指定版本
 - **验证回退安全性：如果依赖不满足，阻止回退并显示需要一起回退的模块列表**
 
 **使用**：
+
 ```bash
 mix module.rollback erp_sales                           # 查看历史
 mix module.rollback erp_sales --version 0.1.0          # 回退
 ```
 
 **回退策略示例**：
+
 ```bash
 $ mix module.rollback erp_sales --version 0.1.0
 Error: Cannot safely rollback erp_sales to 0.1.0
@@ -371,6 +409,7 @@ Run: mix module.rollback erp_sales erp_contacts --version 0.1.0
 ```
 
 **历史记录示例**：
+
 ```bash
 $ mix module.rollback erp_sales
 
@@ -391,11 +430,13 @@ Version history for erp_sales:
 **文件**：`apps/runtime/lib/runtime/version_manager.ex`
 
 **功能**：
+
 - **支持 `>= X.Y.Z` 语法**（最低版本要求）
 - 版本比较和验证
 - 版本冲突检测
 
 **关键 API**：
+
 ```elixir
 @spec parse_constraint(String.t()) :: {:ok, constraint()} | {:error, term()}
 @spec satisfied?(String.t(), String.t()) :: boolean()
@@ -405,6 +446,7 @@ Version history for erp_sales:
 **注**：初期只支持 `>=` 语法，后续可扩展 `~>`, `==` 等
 
 **示例**：
+
 ```elixir
 # 解析版本约束
 {:ok, constraint} = VersionManager.parse_constraint(">= 1.2.3")
@@ -424,17 +466,20 @@ VersionManager.compare("1.3.0", "1.2.3")  # => :gt
 **文件**：`apps/runtime/lib/runtime/upgrade_path_calculator.ex`
 
 **功能**：
+
 - 计算升级影响的模块（使用传递闭包）
 - 确定升级顺序
 - 验证升级可行性
 
 **关键 API**：
+
 ```elixir
 @spec calculate_upgrade_order(atom(), DependencyGraph.t()) :: {:ok, [atom()]} | {:error, term()}
 @spec get_affected_modules(atom(), DependencyGraph.t()) :: MapSet.t(atom())
 ```
 
 **示例**：
+
 ```elixir
 # 计算 erp_base 升级影响的模块
 {:ok, order} = UpgradePathCalculator.calculate_upgrade_order(:erp_base, graph)
@@ -446,6 +491,7 @@ VersionManager.compare("1.3.0", "1.2.3")  # => :gt
 **文件**：`apps/runtime/lib/runtime/upgrade_orchestrator.ex`（修改）
 
 **改动**：
+
 - 在升级前调用 `UpgradePathCalculator` 确定升级顺序
 - 使用 `DependencyResolver` 验证新版本的依赖
 - 记录升级历史到 `ModuleVersionHistory`
@@ -457,11 +503,13 @@ VersionManager.compare("1.3.0", "1.2.3")  # => :gt
 **文件**：`apps/runtime/lib/runtime/conflict_resolver.ex`
 
 **功能**：
+
 - 检测版本冲突
 - 建议兼容版本
 - 计算最小升级路径
 
 **示例**：
+
 ```bash
 $ mix module.install erp_advanced
 Error: Version conflict detected
@@ -486,15 +534,18 @@ Or use automatic resolution:
 #### 6.2 性能优化
 
 **缓存机制**：
+
 - 缓存依赖解析结果
 - 智能失效策略（模块变更时失效）
 - 使用 ETS 或 Agent 实现缓存
 
 **批量操作**：
+
 - `ModuleDependency.persist_batch/1` 批量插入
 - 减少数据库往返
 
 **优化示例**：
+
 ```elixir
 defmodule Runtime.DependencyResolver.Cache do
   use Agent
@@ -522,6 +573,7 @@ end
 ### 新增文件（18个）
 
 #### 核心依赖管理（5个）
+
 - `apps/runtime/lib/runtime/dependency_resolver.ex`
 - `apps/runtime/lib/runtime/dependency_graph.ex`
 - `apps/runtime/lib/runtime/cycle_detector.ex`
@@ -529,14 +581,17 @@ end
 - `apps/runtime/lib/runtime/version_manager.ex`
 
 #### 持久化（2个）
+
 - `apps/persistence/lib/persistence/module_dependency.ex`
 - `apps/persistence/lib/persistence/module_version_history.ex`
 
 #### 数据库迁移（2个）
+
 - `apps/persistence/priv/repo/migrations/20260209000300_create_module_dependencies.exs`
 - `apps/persistence/priv/repo/migrations/20260209000400_create_module_version_history.exs`
 
 #### Mix 任务（6个）
+
 - `apps/runtime/lib/mix/tasks/module.gen_deps.ex`
 - `apps/runtime/lib/mix/tasks/module.deps.check.ex`
 - `apps/runtime/lib/mix/tasks/module.deps.tree.ex`
@@ -545,6 +600,7 @@ end
 - `apps/runtime/lib/mix/tasks/module.rollback.ex`
 
 #### 工具（3个）
+
 - `apps/runtime/lib/runtime/graphviz_generator.ex`
 - `apps/runtime/lib/runtime/upgrade_path_calculator.ex`
 - `apps/runtime/lib/runtime/conflict_resolver.ex`
@@ -562,6 +618,7 @@ end
 ### 单元测试
 
 **循环检测测试**：
+
 ```elixir
 # 测试简单循环
 graph = DependencyGraph.new() |> add_edges([a: :b, b: :c, c: :a])
@@ -573,6 +630,7 @@ assert :ok = CycleDetector.detect(graph)
 ```
 
 **拓扑排序测试**：
+
 ```elixir
 graph = DependencyGraph.new() |> add_edges([c: :b, b: :a])
 assert {:ok, order} = TopologicalSort.sort(graph)
@@ -580,6 +638,7 @@ assert order == [:a, :b, :c] or order == [:b, :a, :c]
 ```
 
 **版本约束测试**：
+
 ```elixir
 assert VersionManager.satisfied?("1.5.0", ">= 1.2.3") == true
 assert VersionManager.satisfied?("1.1.0", ">= 1.2.3") == false
@@ -589,6 +648,7 @@ assert VersionManager.compare("1.2.0", "1.2.3") == :lt
 ### 集成测试
 
 **依赖安装测试**：
+
 ```elixir
 # 安装 erp_sales（依赖 erp_base, erp_contacts）
 assert :ok = ModuleInstaller.install("erp_sales")
@@ -602,6 +662,7 @@ assert [%ModuleDependency{module_name: "erp_sales", dependency_name: "erp_base"}
 ```
 
 **循环依赖检测测试**：
+
 ```elixir
 # 创建循环依赖：a -> b -> c -> a
 # 验证安装失败并显示循环路径
@@ -610,6 +671,7 @@ assert {:error, {:circular_dependency, [:a, :b, :c, :a]}}
 ```
 
 **版本历史测试**：
+
 ```elixir
 # 安装模块
 :ok = ModuleInstaller.install("erp_sales")
@@ -627,6 +689,7 @@ assert Enum.at(history, 1).action == "upgrade"
 ### 端到端测试
 
 **CLI 工具测试**：
+
 ```bash
 # 1. 生成依赖
 mix module.gen_deps erp_sales
@@ -649,29 +712,34 @@ dot -Tpng deps.dot -o deps.png
 ## 实施步骤
 
 ### 第 1 步：核心算法（1-2天）
+
 1. 实现 `DependencyGraph` 模块
 2. 实现 `CycleDetector` 模块
 3. 实现 `TopologicalSort` 模块
 4. 编写单元测试
 
 ### 第 2 步：依赖解析器（1天）
+
 1. 实现 `DependencyResolver` 模块
 2. 集成图操作模块
 3. 编写集成测试
 
 ### 第 3 步：数据库持久化（1天）
+
 1. 创建迁移文件
 2. 实现 `ModuleDependency` schema
 3. 实现 `ModuleVersionHistory` schema
 4. 运行迁移并验证表结构
 
 ### 第 4 步：集成现有流程（2-3天）
+
 1. 修改 `ModuleInstaller` 集成依赖解析
 2. 修改 `ModuleAutoLoader` 使用拓扑排序
 3. 扩展 `ModuleSpec` 和 `ModuleCatalog`
 4. 端到端测试
 
 ### 第 5 步：Mix CLI 工具（2-3天）
+
 1. 实现 `mix module.gen_deps`
 2. 实现 `mix module.deps.check`
 3. 实现 `mix module.deps.tree`
@@ -679,6 +747,7 @@ dot -Tpng deps.dot -o deps.png
 5. 用户测试和文档
 
 ### 第 6 步：版本管理（2-3天）
+
 1. 实现 `VersionManager` 模块
 2. 实现 `UpgradePathCalculator` 模块
 3. 实现 `mix module.upgradeable`
@@ -686,6 +755,7 @@ dot -Tpng deps.dot -o deps.png
 5. 集成升级框架
 
 ### 第 7 步：优化和文档（1-2天）
+
 1. 性能优化（缓存、批量操作）
 2. 错误处理优化
 3. 编写用户文档
@@ -705,6 +775,7 @@ dot -Tpng deps.dot -o deps.png
 ## 参考资源
 
 ### 现有代码文件
+
 - `apps/runtime/lib/runtime/module_loader.ex` - 模块加载器
 - `apps/runtime/lib/runtime/module_installer.ex` - 模块安装器
 - `apps/runtime/lib/runtime/module_auto_loader.ex` - 自动加载器
@@ -715,6 +786,11 @@ dot -Tpng deps.dot -o deps.png
 - `apps/runtime/lib/runtime/upgrade_orchestrator.ex` - 升级执行器
 
 ### 示例模块
+
 - `modules/erp_base/module.toml` - 基础模块配置（无依赖）
 - `modules/erp_contacts/module.toml` - 联系人模块（依赖 erp_base）
 - `modules/erp_sales/module.toml` - 销售模块（依赖 erp_base, erp_contacts）
+
+## 我的要求
+
+- 在用户安装一个有依赖的模块时，可以在页面上使用模态框展示出来依赖数，并标注哪些已经安装，哪些还没能安装，如果可以，是否能够自动化按照顺序安装。因为我知道不同的模块可能对数据库的迁移不同，如果说不按照顺序迁移数据库表，那么就会出问题。

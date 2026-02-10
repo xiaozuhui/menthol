@@ -48,6 +48,24 @@ defmodule Persistence.ModuleRegistry do
     end
   end
 
+  @spec mark_uninstalled(String.t()) :: {:ok, t()} | {:error, term()}
+  def mark_uninstalled(name) when is_binary(name) do
+    case get_by_name(name) do
+      nil ->
+        {:error, :module_not_found}
+
+      record ->
+        record
+        |> changeset(%{status: "uninstalled"})
+        |> Persistence.Repo.update()
+    end
+  end
+
+  @spec list_dependencies(String.t()) :: [Persistence.ModuleDependency.t()]
+  def list_dependencies(name) when is_binary(name) do
+    Persistence.ModuleDependency.list_by_module(name)
+  end
+
   defp changeset(struct, attrs) do
     struct
     |> cast(attrs, [:module_name, :version, :status])
